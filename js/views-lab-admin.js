@@ -49,7 +49,7 @@
       { id: "owner", label: "Lab Overview", icon: "building-2" },
       { id: "catalog", label: "Service Catalog", icon: "layers" },
       { id: "clinics", label: "Connected Clinics", icon: "link", badge: activeLab.connectedClinics.length },
-      { id: "tsd", label: "TSD Validation", badge: tenantCases.filter((c) => c.status === "Submitted" || c.status === "Clarification Requested").length, icon: "clipboard-check" },
+      { id: "tsd", label: "TSD Validation", badge: tenantCases.filter((c) => ["Submitted", "Clarification Requested", "Remake Requested"].includes(c.status)).length, icon: "clipboard-check" },
       { id: "cad", label: "CAD Design", badge: tenantCases.filter((c) => c.status === "In Design").length, icon: "box" },
       { id: "production", label: "Production", badge: tenantCases.filter((c) => c.status === "In Production").length, icon: "cpu" },
       { id: "qc", label: "QC Gate", badge: tenantCases.filter((c) => c.status === "QC Pending").length, icon: "shield-check" },
@@ -74,6 +74,67 @@
             <div class="panel panel-interactive rounded-2xl p-5 flex items-center justify-between">
               <div><div class="text-xs font-semibold text-slate-500">Connected Clinics</div><div class="text-3xl font-extrabold text-emerald-700 mt-1 font-mono">${activeLab.connectedClinics.length}</div></div>
               <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="building-2" class="w-6 h-6"></i></div>
+            </div>
+          </div>
+
+          <!-- Interactive End-to-End Connected Workflow Engine -->
+          <div class="panel rounded-2xl p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-[#172363] flex items-center gap-2"><i data-lucide="git-merge" class="w-4 h-4 text-[#254EDB]"></i>Live End-to-End Ecosystem Workflow</h3>
+                <p class="text-xs text-slate-500">Click any stage below to jump directly into that live operational module</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-blue-50 text-[#254EDB] text-[11px] font-bold">Real-Time Counts Synced</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+              <div class="p-4 rounded-2xl panel-soft space-y-2">
+                <div class="font-bold text-[#172363] flex items-center gap-2"><i data-lucide="building-2" class="w-4 h-4 text-blue-600"></i>1. Clinic Journey</div>
+                <button type="button" onclick="window.DCApp.jumpTo('patient','appointments')" class="w-full p-2.5 rounded-xl bg-white hover:bg-blue-50 border border-blue-100 flex justify-between font-medium text-slate-700 transition">
+                  <span>Patient Slot / QR Arrival</span><strong class="font-mono text-[#254EDB]">${state.appointments.filter((a) => (a.queueStatus || a.status) === "Scheduled").length}</strong>
+                </button>
+                <button type="button" onclick="window.DCApp.jumpTo('reception','checkin')" class="w-full p-2.5 rounded-xl bg-white hover:bg-blue-50 border border-blue-100 flex justify-between font-medium text-slate-700 transition">
+                  <span>Reception Token Queue</span><strong class="font-mono text-[#254EDB]">${state.appointments.filter((a) => ["Waiting", "Token Called"].includes(a.queueStatus || a.status)).length}</strong>
+                </button>
+                <button type="button" onclick="window.DCApp.jumpTo('doctor','prep')" class="w-full p-2.5 rounded-xl bg-white hover:bg-blue-50 border border-blue-100 flex justify-between font-medium text-slate-700 transition">
+                  <span>Doctor In-Chair &amp; Chart</span><strong class="font-mono text-[#254EDB]">${state.appointments.filter((a) => (a.queueStatus || a.status) === "In Chair").length}</strong>
+                </button>
+                <button type="button" onclick="window.DCApp.jumpTo('doctor','rx')" class="w-full p-2.5 rounded-xl bg-white hover:bg-blue-50 border border-blue-100 flex justify-between font-semibold text-[#172363] transition">
+                  <span>Lab Rx &amp; Auto Billing</span><strong class="font-mono text-[#254EDB]">${(state.unbilledCharges || []).length}</strong>
+                </button>
+              </div>
+
+              <div class="p-4 rounded-2xl panel-soft space-y-2">
+                <div class="font-bold text-teal-900 flex items-center gap-2"><i data-lucide="flask-conical" class="w-4 h-4 text-teal-600"></i>2. Dental Lab Pipeline</div>
+                <button type="button" onclick="window.DCApp.jumpTo('lab','tsd')" class="w-full p-2.5 rounded-xl bg-white hover:bg-teal-50 border border-teal-100 flex justify-between font-medium text-slate-700 transition">
+                  <span>TSD Intake &amp; SLA</span><strong class="font-mono text-teal-700">${state.labCases.filter((c) => ["Submitted", "Clarification Requested", "Remake Requested"].includes(c.status)).length}</strong>
+                </button>
+                <button type="button" onclick="window.DCApp.jumpTo('doctor','cases')" class="w-full p-2.5 rounded-xl bg-white hover:bg-teal-50 border border-teal-100 flex justify-between font-medium text-slate-700 transition">
+                  <span>CAD Design &amp; 3D Approval</span><strong class="font-mono text-teal-700">${state.labCases.filter((c) => ["In Design", "Awaiting Dentist"].includes(c.status)).length}</strong>
+                </button>
+                <button type="button" onclick="window.DCApp.jumpTo('lab','production')" class="w-full p-2.5 rounded-xl bg-white hover:bg-teal-50 border border-teal-100 flex justify-between font-medium text-slate-700 transition">
+                  <span>Milling / 3D Print / Glaze</span><strong class="font-mono text-teal-700">${state.labCases.filter((c) => c.status === "In Production").length}</strong>
+                </button>
+                <button type="button" onclick="window.DCApp.jumpTo('lab','qc')" class="w-full p-2.5 rounded-xl bg-white hover:bg-teal-50 border border-teal-100 flex justify-between font-semibold text-teal-900 transition">
+                  <span>QC Pass Gate</span><strong class="font-mono text-teal-700">${state.labCases.filter((c) => c.status === "QC Pending").length}</strong>
+                </button>
+              </div>
+
+              <div class="p-4 rounded-2xl panel-soft space-y-2">
+                <div class="font-bold text-emerald-900 flex items-center gap-2"><i data-lucide="truck" class="w-4 h-4 text-emerald-600"></i>3. Delivery &amp; Closure</div>
+                <button type="button" onclick="window.DCApp.jumpTo('lab','dispatch')" class="w-full p-2.5 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-100 flex justify-between font-medium text-slate-700 transition">
+                  <span>Packing &amp; Courier Dispatch</span><strong class="font-mono text-emerald-700">${state.labCases.filter((c) => c.status === "QC Passed").length}</strong>
+                </button>
+                <button type="button" onclick="window.DCApp.jumpTo('lab','dispatch')" class="w-full p-2.5 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-100 flex justify-between font-medium text-slate-700 transition">
+                  <span>In Transit / Tracking</span><strong class="font-mono text-emerald-700">${state.labCases.filter((c) => c.status === "Dispatched").length}</strong>
+                </button>
+                <button type="button" onclick="window.DCApp.jumpTo('reception','checkin')" class="w-full p-2.5 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-100 flex justify-between font-medium text-slate-700 transition">
+                  <span>Parcel Intake &amp; Try-In</span><strong class="font-mono text-emerald-700">${state.labCases.filter((c) => c.status === "Delivered").length}</strong>
+                </button>
+                <button type="button" onclick="window.DCApp.jumpTo('reception','billing')" class="w-full p-2.5 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-100 flex justify-between font-semibold text-emerald-900 transition">
+                  <span>Billing &amp; Settlement</span><strong class="font-mono text-emerald-700">${state.clinicInvoices.filter((i) => i.status !== "Paid" && !i.status.includes("Credit Note")).length}</strong>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -153,11 +214,14 @@
         </div>
       `;
     } else if (sv.labRole === "tsd") {
-      const queue = tenantCases.filter((c) => c.status === "Submitted" || c.status === "Clarification Requested");
+      const queue = tenantCases.filter((c) => ["Submitted", "Clarification Requested", "Remake Requested"].includes(c.status));
       body = `
         <div class="panel rounded-2xl p-6 space-y-4">
           <div class="flex items-center justify-between">
-            <h3 class="font-bold text-[#172363]">TSD Incoming Queue</h3>
+            <div>
+              <h3 class="font-bold text-[#172363]">TSD Validation, SLA Commit &amp; Doctor Messaging</h3>
+              <p class="text-xs text-slate-500">Review incoming prescriptions &amp; remakes, commit EDD, or message Dentist directly</p>
+            </div>
             <span class="px-3 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200 font-mono text-xs font-bold">${queue.length} Pending</span>
           </div>
           ${queue.length === 0 ? `<div class="p-10 text-center text-xs text-slate-500 panel-soft rounded-2xl">All incoming cases validated ✓</div>` : `
@@ -167,14 +231,23 @@
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <span class="font-mono font-bold text-[#254EDB]">${c.id}</span> · <strong class="text-[#172363]">${c.restoration}</strong> (${c.tooth})
-                      <div class="text-xs text-slate-500 mt-0.5">${c.clinicName} · ${c.shade} · ${c.scanFile}</div>
+                      <div class="text-xs text-slate-500 mt-0.5">${c.clinicName} (${c.dentistName}) · ${c.shade} · ${c.scanFile}</div>
+                      ${c.remakeReason ? `<div class="text-xs font-bold text-rose-700 mt-1">Chairside Remake Logged: ${c.remakeReason}</div>` : ""}
                     </div>
                     ${statusBadge(c.status)}
                   </div>
-                  <div class="flex flex-wrap gap-2">
-                    <button onclick="window.DCApp.tsdDecide('${c.id}','accept')" class="btn-dc px-4 py-2 rounded-xl text-xs font-semibold">Accept &amp; Send to CAD →</button>
+                  <div class="space-y-1 bg-white/80 rounded-xl p-2.5 border border-blue-100 text-[11px]">
+                    ${c.messages.slice(-2).map((m) => `<div><strong class="text-[#172363]">${m.sender}:</strong> <span class="text-slate-600">${m.text}</span></div>`).join("")}
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <input id="edd-${c.id}" value="${c.edd || c.dueDate || "20 Dec 2026"}" class="w-36 rounded-xl border border-blue-100 bg-white px-3 py-2 font-mono text-xs text-[#172363]"/>
+                    <button onclick="window.DCApp.tsdDecide('${c.id}','accept')" class="btn-dc px-4 py-2 rounded-xl text-xs font-semibold">Accept &amp; Commit EDD →</button>
                     <button onclick="window.DCApp.tsdDecide('${c.id}','clarify')" class="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold">Request Clarification</button>
                     <button onclick="window.DCApp.tsdDecide('${c.id}','reject')" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold">Reject</button>
+                  </div>
+                  <div class="flex gap-2">
+                    <input id="lab-msg-${c.id}" class="${inputCls} flex-1 py-1.5" placeholder="Direct message to ${c.dentistName} (margin/shade/try-in)..."/>
+                    <button onclick="window.DCApp.labSendMsg('${c.id}')" class="btn-dc-outline px-4 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap">Message Doctor →</button>
                   </div>
                 </div>
               `).join("")}
@@ -195,10 +268,19 @@
                 </div>
                 <div class="font-bold text-[#172363] text-sm">${c.restoration} (${c.tooth})</div>
                 <div class="text-xs text-slate-500 font-mono">${c.scanFile}</div>
+                <div class="flex gap-1.5 pt-1">
+                  <input id="lab-msg-${c.id}" class="${inputCls} flex-1 py-1.5 text-xs" placeholder="Message Dentist..."/>
+                  <button onclick="window.DCApp.labSendMsg('${c.id}')" class="btn-dc-outline px-2.5 py-1.5 rounded-xl text-xs font-semibold">Send</button>
+                </div>
               </div>
-              ${c.status === "In Design"
-                ? `<button onclick="window.DCApp.uploadCad('${c.id}')" class="btn-dc w-full py-2.5 rounded-xl text-xs font-semibold">Upload 3D &amp; Send to Doctor →</button>`
-                : `<button onclick="window.DCApp.jumpTo('doctor','cases')" class="w-full py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">Preview in Doctor →</button>`}
+              <div class="space-y-2">
+                ${c.status === "In Design"
+                  ? `<button onclick="window.DCApp.uploadCad('${c.id}')" class="btn-dc w-full py-2.5 rounded-xl text-xs font-semibold">Upload 3D &amp; Send to Doctor →</button>`
+                  : `<button onclick="window.DCApp.jumpTo('doctor','cases')" class="w-full py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">Preview in Doctor →</button>`}
+                ${!c.tryInLinked
+                  ? `<button onclick="window.DCApp.linkTryIn('${c.id}','Bisque / Margin Try-In')" class="btn-dc-outline w-full py-2 rounded-xl text-xs font-semibold">Sync Try-In to Clinic Calendar</button>`
+                  : `<div class="text-center text-[11px] font-bold text-emerald-700">Try-In Appointment Linked ✓</div>`}
+              </div>
             </div>
           `).join("")}
         </div>
@@ -206,22 +288,39 @@
     } else if (sv.labRole === "production") {
       const prodQueue = tenantCases.filter((c) => c.status === "In Production");
       body = `
-        <div class="panel rounded-2xl p-6 space-y-4">
-          <h3 class="font-bold text-[#172363]">Production Work Orders</h3>
-          ${prodQueue.length === 0 ? `<div class="p-10 text-center text-xs text-slate-500 panel-soft rounded-2xl">No active work orders on floor.</div>` : prodQueue.map((c) => `
-            <div class="p-4 rounded-2xl panel-soft flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <span class="font-mono font-bold text-[#254EDB]">${c.id}</span> · <strong class="text-[#172363]">${c.restoration}</strong> (${c.tooth})
-                <div class="text-xs text-slate-500 mt-0.5">${c.material} · ${c.shade}</div>
+        <div class="space-y-5">
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+            ${state.labMaterials.map((m) => `
+              <div class="panel rounded-2xl p-4">
+                <div class="font-bold text-[#172363] truncate">${m.name}</div>
+                <div class="font-mono text-sm font-extrabold text-[#254EDB] mt-1">${m.stock} ${m.unit}</div>
+                <div class="text-[11px] text-slate-500">Auto -${m.usedPerCase} ${m.unit}/case</div>
               </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <select id="machine-${c.id}" class="rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs text-[#172363]">
-                  <option>Roland 5-Axis Mill</option><option>Formlabs 3D SLA</option><option>Ceramist Glaze</option>
-                </select>
-                <button onclick="window.DCApp.finishProd('${c.id}')" class="btn-dc px-4 py-2 rounded-xl text-xs font-semibold">Send to QC →</button>
+            `).join("")}
+          </div>
+          <div class="panel rounded-2xl p-6 space-y-4">
+            <h3 class="font-bold text-[#172363]">Multi-Stage CAD/CAM Production Work Orders</h3>
+            ${prodQueue.length === 0 ? `<div class="p-10 text-center text-xs text-slate-500 panel-soft rounded-2xl">No active work orders on floor.</div>` : prodQueue.map((c) => `
+              <div class="p-4 rounded-2xl panel-soft flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <span class="font-mono font-bold text-[#254EDB]">${c.id}</span> · <strong class="text-[#172363]">${c.restoration}</strong> (${c.tooth})
+                  <div class="text-xs text-slate-500 mt-0.5">${c.material} · ${c.shade} · EDD ${c.edd || c.dueDate}</div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <select id="prod-stage-${c.id}" class="rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs text-[#172363]">
+                    <option>Milling / 3D Printing</option>
+                    <option>Wax-up &amp; Pressing</option>
+                    <option>Sintering Furnace</option>
+                    <option>Glazing &amp; Polish</option>
+                  </select>
+                  <select id="machine-${c.id}" class="rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs text-[#172363]">
+                    <option>Roland 5-Axis Mill</option><option>Formlabs 3D SLA</option><option>Ceramist Glaze</option>
+                  </select>
+                  <button onclick="window.DCApp.finishProd('${c.id}')" class="btn-dc px-4 py-2 rounded-xl text-xs font-semibold">Deduct Stock &amp; QC →</button>
+                </div>
               </div>
-            </div>
-          `).join("")}
+            `).join("")}
+          </div>
         </div>
       `;
     } else if (sv.labRole === "qc") {
@@ -252,15 +351,22 @@
         </div>
       `;
     } else if (sv.labRole === "manager") {
-      const done = tenantCases.filter((c) => ["QC Passed", "Dispatched", "Delivered"].includes(c.status)).length;
+      const done = tenantCases.filter((c) => ["QC Passed", "Dispatched", "Delivered", "Seated & Completed"].includes(c.status)).length;
+      const remakes = tenantCases.filter((c) => c.status === "Remake Requested").length;
       const pct = Math.round((done / Math.max(1, tenantCases.length)) * 100);
       body = `
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div class="lg:col-span-5 panel rounded-2xl p-6 flex items-center gap-5">
-            ${labDonut(pct)}
-            <div>
-              <div class="font-bold text-[#172363]">On-Time SLA Completion</div>
-              <div class="text-xs text-slate-500 mt-1">${done} of ${tenantCases.length} cases QC-ready or delivered</div>
+          <div class="lg:col-span-5 panel rounded-2xl p-6 space-y-4">
+            <div class="flex items-center gap-5">
+              ${labDonut(pct)}
+              <div>
+                <div class="font-bold text-[#172363]">On-Time SLA Completion</div>
+                <div class="text-xs text-slate-500 mt-1">${done} of ${tenantCases.length} cases QC-ready or completed</div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3 text-xs pt-2 border-t border-blue-100">
+              <div class="p-3 rounded-xl panel-soft"><span class="text-slate-500 block">Avg Turnaround</span><strong class="text-[#172363] text-sm">3.2 Days</strong></div>
+              <div class="p-3 rounded-xl panel-soft"><span class="text-slate-500 block">Remake Rate</span><strong class="${remakes ? "text-rose-600" : "text-emerald-700"} text-sm">${Math.round((remakes / Math.max(1, tenantCases.length)) * 100)}% (${remakes})</strong></div>
             </div>
           </div>
           <div class="lg:col-span-7 panel rounded-2xl p-6">
@@ -301,7 +407,12 @@
               <div class="p-4 rounded-2xl panel-soft space-y-2.5 text-xs">
                 <div class="flex justify-between"><strong class="font-mono text-[#172363]">${c.id} · ${c.courier?.awb}</strong>${statusBadge(c.status)}</div>
                 <div class="font-mono text-[#254EDB]">Stage: ${c.courier?.stage}</div>
-                ${c.status === "Dispatched" ? `<button onclick="window.DCApp.courierUpdate('${c.id}','Delivered')" class="btn-dc px-4 py-1.5 rounded-xl text-xs font-semibold">Mark Delivered ✓</button>` : ""}
+                ${c.status === "Dispatched" ? `
+                  <div class="flex flex-wrap gap-2">
+                    <button onclick="window.DCApp.courierUpdate('${c.id}','Delivered')" class="btn-dc px-4 py-1.5 rounded-xl text-xs font-semibold">Mark Delivered ✓</button>
+                    <button onclick="window.DCApp.courierUpdate('${c.id}','Delivery Exception')" class="btn-dc-outline px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-700">Report Exception</button>
+                  </div>
+                ` : ""}
               </div>
             `).join("")}
           </div>
@@ -356,7 +467,7 @@
   function renderPlatformView(state) {
     const sv = state.subViews;
     const openTickets = state.supportTickets.filter((t) => t.status !== "Resolved").length;
-    const activeCases = state.labCases.filter((c) => c.status !== "Delivered").length;
+    const activeCases = state.labCases.filter((c) => !["Delivered", "Seated & Completed"].includes(c.status)).length;
     const totalCollected = state.clinicInvoices.reduce((sum, inv) => sum + inv.paid, 0);
     const totalPendingClinic = state.clinicInvoices.reduce((sum, inv) => sum + Math.max(0, inv.total - inv.paid), 0);
     const unpaidLabInvoices = state.labInvoices.filter((i) => i.status !== "Paid").length;
@@ -399,6 +510,67 @@
               <div class="text-2xl font-extrabold text-[#172363] mt-2">₹${totalCollected.toLocaleString("en-IN")}</div>
               <div class="text-[11px] text-amber-700 font-semibold mt-1">₹${totalPendingClinic.toLocaleString("en-IN")} Due</div>
             </button>
+          </div>
+
+          <!-- Interactive End-to-End Connected Workflow Engine -->
+          <div class="panel rounded-2xl p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-[#172363] flex items-center gap-2"><i data-lucide="git-merge" class="w-4 h-4 text-[#254EDB]"></i>Live End-to-End Ecosystem Workflow</h3>
+                <p class="text-xs text-slate-500">Click any stage below to jump directly into that live operational module</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-blue-50 text-[#254EDB] text-[11px] font-bold">Real-Time Counts Synced</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+              <div class="p-4 rounded-2xl panel-soft space-y-2">
+                <div class="font-bold text-[#172363] flex items-center gap-2"><i data-lucide="building-2" class="w-4 h-4 text-blue-600"></i>1. Clinic Journey</div>
+                <button type="button" onclick="window.DCApp.jumpTo('patient','appointments')" class="w-full p-2.5 rounded-xl bg-white hover:bg-blue-50 border border-blue-100 flex justify-between font-medium text-slate-700 transition">
+                  <span>Patient Slot / QR Arrival</span><strong class="font-mono text-[#254EDB]">${state.appointments.filter((a) => (a.queueStatus || a.status) === "Scheduled").length}</strong>
+                </button>
+                <button type="button" onclick="window.DCApp.jumpTo('reception','checkin')" class="w-full p-2.5 rounded-xl bg-white hover:bg-blue-50 border border-blue-100 flex justify-between font-medium text-slate-700 transition">
+                  <span>Reception Token Queue</span><strong class="font-mono text-[#254EDB]">${state.appointments.filter((a) => ["Waiting", "Token Called"].includes(a.queueStatus || a.status)).length}</strong>
+                </button>
+                <button type="button" onclick="window.DCApp.jumpTo('doctor','prep')" class="w-full p-2.5 rounded-xl bg-white hover:bg-blue-50 border border-blue-100 flex justify-between font-medium text-slate-700 transition">
+                  <span>Doctor In-Chair &amp; Chart</span><strong class="font-mono text-[#254EDB]">${state.appointments.filter((a) => (a.queueStatus || a.status) === "In Chair").length}</strong>
+                </button>
+                <button type="button" onclick="window.DCApp.jumpTo('doctor','rx')" class="w-full p-2.5 rounded-xl bg-white hover:bg-blue-50 border border-blue-100 flex justify-between font-semibold text-[#172363] transition">
+                  <span>Lab Rx &amp; Auto Billing</span><strong class="font-mono text-[#254EDB]">${(state.unbilledCharges || []).length}</strong>
+                </button>
+              </div>
+
+              <div class="p-4 rounded-2xl panel-soft space-y-2">
+                <div class="font-bold text-teal-900 flex items-center gap-2"><i data-lucide="flask-conical" class="w-4 h-4 text-teal-600"></i>2. Dental Lab Pipeline</div>
+                <button type="button" onclick="window.DCApp.jumpTo('lab','tsd')" class="w-full p-2.5 rounded-xl bg-white hover:bg-teal-50 border border-teal-100 flex justify-between font-medium text-slate-700 transition">
+                  <span>TSD Intake &amp; SLA</span><strong class="font-mono text-teal-700">${state.labCases.filter((c) => ["Submitted", "Clarification Requested", "Remake Requested"].includes(c.status)).length}</strong>
+                </button>
+                <button type="button" onclick="window.DCApp.jumpTo('doctor','cases')" class="w-full p-2.5 rounded-xl bg-white hover:bg-teal-50 border border-teal-100 flex justify-between font-medium text-slate-700 transition">
+                  <span>CAD Design &amp; 3D Approval</span><strong class="font-mono text-teal-700">${state.labCases.filter((c) => ["In Design", "Awaiting Dentist"].includes(c.status)).length}</strong>
+                </button>
+                <button type="button" onclick="window.DCApp.jumpTo('lab','production')" class="w-full p-2.5 rounded-xl bg-white hover:bg-teal-50 border border-teal-100 flex justify-between font-medium text-slate-700 transition">
+                  <span>Milling / 3D Print / Glaze</span><strong class="font-mono text-teal-700">${state.labCases.filter((c) => c.status === "In Production").length}</strong>
+                </button>
+                <button type="button" onclick="window.DCApp.jumpTo('lab','qc')" class="w-full p-2.5 rounded-xl bg-white hover:bg-teal-50 border border-teal-100 flex justify-between font-semibold text-teal-900 transition">
+                  <span>QC Pass Gate</span><strong class="font-mono text-teal-700">${state.labCases.filter((c) => c.status === "QC Pending").length}</strong>
+                </button>
+              </div>
+
+              <div class="p-4 rounded-2xl panel-soft space-y-2">
+                <div class="font-bold text-emerald-900 flex items-center gap-2"><i data-lucide="truck" class="w-4 h-4 text-emerald-600"></i>3. Delivery &amp; Closure</div>
+                <button type="button" onclick="window.DCApp.jumpTo('lab','dispatch')" class="w-full p-2.5 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-100 flex justify-between font-medium text-slate-700 transition">
+                  <span>Packing &amp; Courier Dispatch</span><strong class="font-mono text-emerald-700">${state.labCases.filter((c) => c.status === "QC Passed").length}</strong>
+                </button>
+                <button type="button" onclick="window.DCApp.jumpTo('lab','dispatch')" class="w-full p-2.5 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-100 flex justify-between font-medium text-slate-700 transition">
+                  <span>In Transit / Tracking</span><strong class="font-mono text-emerald-700">${state.labCases.filter((c) => c.status === "Dispatched").length}</strong>
+                </button>
+                <button type="button" onclick="window.DCApp.jumpTo('reception','checkin')" class="w-full p-2.5 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-100 flex justify-between font-medium text-slate-700 transition">
+                  <span>Parcel Intake &amp; Try-In</span><strong class="font-mono text-emerald-700">${state.labCases.filter((c) => c.status === "Delivered").length}</strong>
+                </button>
+                <button type="button" onclick="window.DCApp.jumpTo('reception','billing')" class="w-full p-2.5 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-100 flex justify-between font-semibold text-emerald-900 transition">
+                  <span>Billing &amp; Settlement</span><strong class="font-mono text-emerald-700">${state.clinicInvoices.filter((i) => i.status !== "Paid" && !i.status.includes("Credit Note")).length}</strong>
+                </button>
+              </div>
+            </div>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -599,7 +771,7 @@
                     <div class="text-[11px] text-slate-500">${c.clinicName} (${c.dentistName}) → ${labObj ? labObj.name : c.labId} · ₹${c.price.toLocaleString("en-IN")}</div>
                   </div>
                   <div class="flex flex-wrap items-center gap-2">
-                    ${c.status !== "Delivered" ? `<button type="button" onclick="window.DCApp.superAdvanceCase('${c.id}')" class="btn-dc px-3.5 py-2 rounded-xl font-semibold">Advance Stage →</button>` : `<span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-bold">Delivered ✓</span>`}
+                    ${!["Delivered", "Seated & Completed"].includes(c.status) ? `<button type="button" onclick="window.DCApp.superAdvanceCase('${c.id}')" class="btn-dc px-3.5 py-2 rounded-xl font-semibold">Advance Stage →</button>` : `<span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-bold">${c.status} ✓</span>`}
                     <button type="button" onclick="window.DCApp.jumpToLab('${c.labId}')" class="btn-dc-outline px-3 py-2 rounded-xl font-semibold">Inspect in Lab</button>
                   </div>
                 </div>
@@ -609,38 +781,82 @@
         </div>
       `;
     } else if (sv.platformTab === "finance") {
+      const bCfg = state.billingConfig;
+      const totalCollected = state.clinicInvoices.reduce((s, i) => s + i.paid, 0);
+      const totalGst = state.clinicInvoices.reduce((s, i) => s + (i.gst || 0), 0);
+      const outstanding = state.clinicInvoices.reduce((s, i) => s + Math.max(0, i.total - i.paid), 0);
       body = `
         <div class="space-y-6 text-xs">
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="panel rounded-2xl p-4"><div class="text-slate-500">Collected Revenue</div><div class="text-xl font-extrabold text-[#172363] mt-1 font-mono">${inr(totalCollected)}</div></div>
+            <div class="panel rounded-2xl p-4"><div class="text-slate-500">Outstanding Dues</div><div class="text-xl font-extrabold text-amber-700 mt-1 font-mono">${inr(outstanding)}</div></div>
+            <div class="panel rounded-2xl p-4"><div class="text-slate-500">GST Computed</div><div class="text-xl font-extrabold text-[#254EDB] mt-1 font-mono">${inr(totalGst)}</div></div>
+            <div class="panel rounded-2xl p-4"><div class="text-slate-500">Credit Notes</div><div class="text-xl font-extrabold text-rose-700 mt-1 font-mono">${state.creditNotes.length}</div></div>
+          </div>
+
+          <div class="panel rounded-2xl p-6 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-bold text-[#172363] text-sm">Global Billing Mode &amp; Tax Master Policy</h3>
+              <span class="px-2.5 py-1 rounded-full bg-blue-50 text-[#254EDB] font-bold">${bCfg.mode} · ${bCfg.taxType} (${bCfg.taxMode})</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="window.DCApp.updateBillingCfg('mode','Centralized')" class="px-4 py-2 rounded-xl font-bold ${bCfg.mode === "Centralized" ? "bg-[#254EDB] text-white" : "btn-dc-outline"}">Centralized Billing</button>
+              <button type="button" onclick="window.DCApp.updateBillingCfg('mode','Separate Services')" class="px-4 py-2 rounded-xl font-bold ${bCfg.mode === "Separate Services" ? "bg-[#254EDB] text-white" : "btn-dc-outline"}">Separate Service Billing</button>
+              <button type="button" onclick="window.DCApp.updateBillingCfg('taxType', '${bCfg.taxType === "CGST + SGST" ? "IGST" : "CGST + SGST"}')" class="btn-dc-outline px-4 py-2 rounded-xl font-bold">Switch GST (${bCfg.taxType})</button>
+              <button type="button" onclick="window.DCApp.updateBillingCfg('taxMode', '${bCfg.taxMode === "Tax-Exclusive" ? "Tax-Inclusive" : "Tax-Exclusive"}')" class="btn-dc-outline px-4 py-2 rounded-xl font-bold">Mode: ${bCfg.taxMode}</button>
+            </div>
+          </div>
+
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div class="panel rounded-2xl p-6 space-y-3">
-              <h3 class="font-bold text-[#172363] text-sm">Clinic Patient Invoices</h3>
+              <h3 class="font-bold text-[#172363] text-sm">Clinic Patient Invoices &amp; Credit Notes</h3>
               ${state.clinicInvoices.map((inv) => {
                 const due = Math.max(0, inv.total - inv.paid);
                 return `
                   <div class="p-4 rounded-2xl panel-soft flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <div class="font-bold text-[#172363]"><span class="font-mono text-[#254EDB]">${inv.id}</span> · ${inv.patientName}</div>
+                      <div class="font-bold text-[#172363]"><span class="font-mono text-[#254EDB]">${inv.taxInvNo || inv.id}</span> · ${inv.patientName} <span class="text-[10px] text-slate-500">(${inv.serviceDept || "Centralized"})</span></div>
                       <div class="text-slate-500 mt-0.5">${inv.items}</div>
-                      <div class="text-[11px] text-slate-500 mt-0.5">Total ₹${inv.total.toLocaleString("en-IN")} · Paid ₹${inv.paid.toLocaleString("en-IN")}</div>
+                      <div class="text-[11px] text-slate-500 mt-0.5">Total ₹${inv.total.toLocaleString("en-IN")} · GST ₹${(inv.gst || 0)} · Paid ₹${inv.paid.toLocaleString("en-IN")}</div>
                     </div>
-                    ${due > 0 ? `<button type="button" onclick="window.DCApp.collectPartial('${inv.id}', ${due})" class="btn-dc px-3.5 py-2 rounded-xl font-semibold">Collect ₹${due.toLocaleString("en-IN")}</button>` : `<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold">Paid ✓</span>`}
+                    <div class="flex flex-wrap items-center gap-2">
+                      ${due > 0 && !inv.status.includes("Credit Note") ? `<button type="button" onclick="window.DCApp.collectPartial('${inv.id}', ${due})" class="btn-dc px-3 py-1.5 rounded-xl font-semibold">Collect ₹${due.toLocaleString("en-IN")}</button>` : `<span class="px-2.5 py-1 rounded-full ${inv.status.includes("Credit Note") ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"} font-bold">${inv.status}</span>`}
+                      ${!inv.status.includes("Credit Note") ? `<button type="button" onclick="window.DCApp.issueCN('${inv.id}')" class="btn-dc-outline px-2.5 py-1.5 rounded-xl font-semibold text-rose-700">Credit Note</button>` : ""}
+                    </div>
                   </div>
                 `;
               }).join("")}
             </div>
 
-            <div class="panel rounded-2xl p-6 space-y-3">
-              <h3 class="font-bold text-[#172363] text-sm">B2B Lab Invoices</h3>
-              ${state.labInvoices.map((li) => `
-                <div class="p-4 rounded-2xl panel-soft flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div class="font-bold text-[#172363]"><span class="font-mono text-teal-700">${li.id}</span> · ${li.clinicName}</div>
-                    <div class="text-slate-500 mt-0.5">${li.caseRef} · Due ${li.dueDate}</div>
-                    <div class="font-bold text-[#172363] mt-0.5">₹${li.amount.toLocaleString("en-IN")}</div>
+            <div class="space-y-6">
+              <div class="panel rounded-2xl p-6 space-y-3">
+                <h3 class="font-bold text-[#172363] text-sm">Doctor &amp; Consultant Payouts</h3>
+                ${state.consultantPayouts.map((cp) => {
+                  const amt = Math.round(cp.billedTotal * (cp.sharePct / 100));
+                  return `
+                    <div class="p-3.5 rounded-2xl panel-soft flex items-center justify-between gap-2">
+                      <div>
+                        <div class="font-bold text-[#172363]">${cp.doctor}</div>
+                        <div class="text-slate-500">${cp.role} · Share ${inr(amt)}</div>
+                      </div>
+                      ${cp.status === "Pending" ? `<button type="button" onclick="window.DCApp.settlePayout('${cp.id}')" class="btn-dc px-3 py-1.5 rounded-xl font-semibold">Release ✓</button>` : `<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold">Settled ✓</span>`}
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+
+              <div class="panel rounded-2xl p-6 space-y-3">
+                <h3 class="font-bold text-[#172363] text-sm">B2B Lab Invoices</h3>
+                ${state.labInvoices.map((li) => `
+                  <div class="p-3.5 rounded-2xl panel-soft flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div class="font-bold text-[#172363]"><span class="font-mono text-teal-700">${li.id}</span> · ${li.clinicName}</div>
+                      <div class="text-slate-500">${li.caseRef} · ${inr(li.amount)}</div>
+                    </div>
+                    ${li.status !== "Paid" ? `<button type="button" onclick="window.DCApp.payLab('${li.id}')" class="btn-dc px-3 py-1.5 rounded-xl font-semibold">Settle ✓</button>` : `<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold">Settled ✓</span>`}
                   </div>
-                  ${li.status !== "Paid" ? `<button type="button" onclick="window.DCApp.payLab('${li.id}')" class="btn-dc px-3.5 py-2 rounded-xl font-semibold">Mark Settled ✓</button>` : `<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold">Settled ✓</span>`}
-                </div>
-              `).join("")}
+                `).join("")}
+              </div>
             </div>
           </div>
 
@@ -662,23 +878,34 @@
       `;
     } else if (sv.platformTab === "support") {
       body = `
-        <div class="panel rounded-2xl p-6 space-y-3">
-          <h3 class="font-bold text-[#172363]">IT Helpdesk &amp; Escalations</h3>
-          ${state.supportTickets.map((tk) => `
-            <div class="p-4 rounded-2xl panel-soft flex flex-wrap items-center justify-between gap-3 text-xs">
-              <div>
-                <span class="font-mono font-bold text-[#254EDB]">${tk.id}</span> · <strong class="text-[#172363]">${tk.subject}</strong>
-                <div class="text-slate-500 mt-0.5">${tk.org} · ${tk.category} · ${tk.assignee} · ${tk.status}</div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-8 panel rounded-2xl p-6 space-y-3">
+            <h3 class="font-bold text-[#172363]">IT Helpdesk &amp; Escalations</h3>
+            ${state.supportTickets.map((tk) => `
+              <div class="p-4 rounded-2xl panel-soft flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div>
+                  <span class="font-mono font-bold text-[#254EDB]">${tk.id}</span> · <strong class="text-[#172363]">${tk.subject}</strong>
+                  <div class="text-slate-500 mt-0.5">${tk.org} · ${tk.category} · ${tk.assignee} · ${tk.status}</div>
+                </div>
+                ${tk.status !== "Resolved" ? `<button type="button" onclick="window.DCApp.resolveTkt('${tk.id}')" class="btn-dc px-4 py-2 rounded-xl text-xs font-semibold">Resolve ✓</button>` : `<span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold">Closed ✓</span>`}
               </div>
-              ${tk.status !== "Resolved" ? `<button type="button" onclick="window.DCApp.resolveTkt('${tk.id}')" class="btn-dc px-4 py-2 rounded-xl text-xs font-semibold">Resolve ✓</button>` : `<span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold">Closed ✓</span>`}
-            </div>
-          `).join("")}
+            `).join("")}
+          </div>
+          <div class="lg:col-span-4 panel rounded-2xl p-6 space-y-3 text-xs">
+            <h3 class="font-bold text-[#172363] text-sm">Support Knowledge Base</h3>
+            <div class="p-3.5 rounded-2xl panel-soft"><strong class="text-[#172363]">OTP / 2FA Login Troubleshooting</strong><div class="text-slate-500 mt-0.5">Verify SMS failover to WhatsApp &amp; clear 15-min idle lock.</div></div>
+            <div class="p-3.5 rounded-2xl panel-soft"><strong class="text-[#172363]">STL / PLY Scanner Integration</strong><div class="text-slate-500 mt-0.5">Auto-retry queue handles intermittent broadband drops up to 50MB.</div></div>
+            <div class="p-3.5 rounded-2xl panel-soft"><strong class="text-[#172363]">Lab SaaS Tenant Isolation</strong><div class="text-slate-500 mt-0.5">Cross-lab ledgers and cases remain siloed unless linked by Rx.</div></div>
+          </div>
         </div>
       `;
     } else if (sv.platformTab === "audit") {
       body = `
         <div class="panel rounded-2xl p-6 space-y-3">
-          <h3 class="font-bold text-[#172363]">Immutable Global Audit Trail (${state.auditLogs.length})</h3>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold text-[#172363]">Immutable Global Audit Trail (${state.auditLogs.length})</h3>
+            <button type="button" onclick="window.DCApp.exportAudit()" class="btn-dc-outline px-3.5 py-1.5 rounded-xl text-xs font-semibold">Export Audit Report (CSV) →</button>
+          </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
               <thead class="border-b border-blue-100 text-slate-500">

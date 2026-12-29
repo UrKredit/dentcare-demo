@@ -39,6 +39,10 @@
   function renderMain() {
     renderHeaderSessions();
 
+    const activeEl = document.activeElement;
+    const focusId = activeEl && activeEl.id === "rec-search-input" ? "rec-search-input" : null;
+    const selPos = focusId && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
+
     const mount = document.getElementById("main-workspace");
     if (!mount) return;
 
@@ -74,6 +78,16 @@
 
     if (global.lucide) {
       global.lucide.createIcons();
+    }
+
+    if (focusId) {
+      const nextEl = document.getElementById(focusId);
+      if (nextEl) {
+        nextEl.focus();
+        if (selPos !== null && typeof nextEl.setSelectionRange === "function") {
+          nextEl.setSelectionRange(selPos, selPos);
+        }
+      }
     }
 
     if (isAuthed && sid === "doctor" && state.subViews.doctorTab === "cases") {
@@ -148,6 +162,14 @@
         actions.setSubView("labRole", subRoleOrTab);
       } else if (session === "doctor" && subRoleOrTab) {
         actions.setSubView("doctorTab", subRoleOrTab);
+      } else if (session === "reception" && subRoleOrTab) {
+        actions.setSubView("receptionTab", subRoleOrTab);
+      } else if (session === "patient" && subRoleOrTab) {
+        actions.setSubView("patient", subRoleOrTab);
+      } else if (session === "clinic_admin" && subRoleOrTab) {
+        actions.setSubView("clinicAdminTab", subRoleOrTab);
+      } else if (session === "platform" && subRoleOrTab) {
+        actions.setSubView("platformTab", subRoleOrTab);
       }
       actions.setSession(session);
     },
@@ -158,23 +180,12 @@
       actions.setSession("lab");
     },
 
-    openBlueprintModal() {
-      const modal = document.getElementById("blueprint-modal");
-      if (modal) {
-        modal.classList.remove("hidden");
-        if (global.lucide) global.lucide.createIcons();
-      }
-    },
-    closeBlueprintModal() {
-      const modal = document.getElementById("blueprint-modal");
-      if (modal) modal.classList.add("hidden");
-    },
-
     handlePatientBook(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
       const res = actions.bookAppointment({
         patientId: state.subViews.activeProfileId,
+        branch: fd.get("branch"),
         doctor: fd.get("doctor"),
         date: fd.get("date"),
         time: fd.get("time"),
@@ -185,18 +196,57 @@
         msgEl.innerHTML = `<span class="text-rose-600 font-semibold">${res.error}</span>`;
       }
     },
+    patientQrCheckIn(aptId) { actions.patientQrCheckIn(aptId); },
+    setRecallCh(pid, ch) { actions.setRecallChannel(pid, ch); },
+    patientGatewayPay(invId, due) {
+      const gw = document.getElementById("pat-gw-" + invId)?.value || "UPI";
+      actions.collectSplitPayment({ invId, primaryMode: gw, primaryAmt: due, secondaryMode: null, secondaryAmt: 0 });
+    },
+    patientChooseEmi(invId, months) {
+      actions.configureInvoiceEmi(invId, 3000, months);
+    },
+    submitPatFeedback(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      actions.submitPatientFeedback({ patientId: fd.get("patientId"), stars: fd.get("stars"), nps: fd.get("nps"), comment: fd.get("comment") });
+    },
     ackInstruction(type) {
       const map = {
         "otp-sent": "OTP 482916 sent to +91 98470 55120.",
         "photo-checkin": "Tray #7 photo submitted.",
+        "erx-pdf": "Digital E-Prescription PDF downloaded.",
         "pat-msg": "Message sent to clinic.",
-        "tally": "Tally XML exported."
+        "tally": "Tally XML exported.",
+        "hr-export": "Staff attendance & payroll allowance CSV exported.",
+        "audit-csv": "Audit Trail CSV exported."
       };
       showToast({
         title: "Done",
         message: map[type] || "Confirmed ✓"
       });
     },
+    cancelApt(aptId, reason) { actions.cancelAppointment(aptId, reason); },
+    rescheduleApt(aptId) { actions.rescheduleAppointment(aptId, "21 Dec 2026", "11:30 AM"); },
+    mergeDupPatient(phone) { actions.mergeDuplicatePatient(phone); },
+    requestDpdp(pid, type) { actions.requestDataAction(pid, type); },
+    resolveDpdp(reqId, dec) { actions.adjudicateDpdpRequest(reqId, dec); },
+    toggleGalConsent(galId) { actions.toggleGalleryConsent(galId); },
+    disputeLabInv(linvId) { actions.disputeLabInvoice(linvId, "Quality / Credit Adjustment Requested"); },
+    duplicateLastRx(patId) {
+      const last = state.labCases.find((c) => c.patientId === patId) || state.labCases[0];
+      if (!last) return;
+      actions.submitLabCase({ labId: last.labId, routingType: last.routingType, patientId: last.patientId, tooth: last.tooth, restoration: last.restoration, material: last.material, shade: last.shade, priority: last.priority, instructions: "Duplicate of " + last.id });
+      actions.setSubView("doctorTab", "cases");
+    },
+    saveDraftRx(e) {
+      const form = e.target.closest("form");
+      if (!form) return;
+      const fd = new FormData(form);
+      actions.submitLabCase({ labId: fd.get("labId"), routingType: fd.get("routingType"), patientId: fd.get("patientId"), tooth: fd.get("tooth"), restoration: fd.get("restoration"), material: fd.get("material"), shade: fd.get("shade"), stumpShade: fd.get("stumpShade"), translucency: fd.get("translucency"), priority: fd.get("priority"), instructions: fd.get("instructions"), isDraft: true });
+    },
+    serviceEqp(eqpId) { actions.markEquipmentServiced(eqpId); },
+    approveLeave(stfId) { actions.approveStaffLeave(stfId); },
+    exportAudit() { this.ackInstruction("audit-csv"); },
     logWear(hrs) { actions.logAlignerWear(state.subViews.activeProfileId, hrs); },
     submitAlignerIssue() {
       const txt = document.getElementById("aligner-issue-txt")?.value;
@@ -213,22 +263,76 @@
       if (lbl) lbl.textContent = label;
     },
 
-    checkIn(aptId) { actions.checkInAppointment(aptId); },
+    checkIn(aptId) {
+      const chairPick = document.getElementById("chair-pick-" + aptId)?.value;
+      actions.checkInAppointment(aptId, chairPick);
+    },
+    quickWalkIn(patientId) {
+      actions.walkInCheckIn({ patientId, doctor: "Dr. Arjun Mathew", chairId: "CHR-02", purpose: "Walk-In Consultation & Checkup" });
+      actions.setSubView("receptionTab", "monitor");
+    },
+    handleWalkInCheckIn(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      actions.walkInCheckIn({
+        patientId: fd.get("patientId"),
+        doctor: fd.get("doctor"),
+        chairId: fd.get("chairId"),
+        purpose: fd.get("purpose")
+      });
+      actions.setSubView("receptionTab", "monitor");
+    },
+    callQueueToken(aptId) { actions.callToken(aptId); },
     assignChair(aptId) { actions.assignToChair(aptId); },
+    toggleProc(aptId, procCode) { actions.toggleVisitProcedure(aptId, procCode); },
+    finishDoctorSession(aptId) {
+      const note = document.getElementById("followup-note-" + aptId)?.value;
+      actions.finalizeClinicalSession(aptId, note, 7);
+    },
     toggleLabReady(aptId) { actions.toggleAssistantLabReady(aptId); },
-    collectPartial(invId, amt) { actions.payClinicInvoice(invId, amt, "Clinic UPI/Card"); },
+    consolidateCharges(pid) { actions.consolidateUnbilledCharges(pid); },
+    setDiscount(invId, pct) { actions.applyInvoiceDiscount(invId, pct); },
+    approveDiscount(invId) { actions.approveInvoiceDiscount(invId); },
+    setupEmi(invId) { actions.configureInvoiceEmi(invId, 3000, 6); },
+    collectMultiSplit(invId, due) {
+      const m1 = document.getElementById("pay-mode-" + invId)?.value || "UPI";
+      const m2 = document.getElementById("pay-split2-" + invId)?.value || "";
+      if (m2) {
+        const half = Math.floor(due / 2);
+        actions.collectSplitPayment({ invId, primaryMode: m1, primaryAmt: half, secondaryMode: m2, secondaryAmt: due - half, insuranceAuth: "AUTH-88412" });
+      } else {
+        actions.collectSplitPayment({ invId, primaryMode: m1, primaryAmt: due, secondaryMode: null, secondaryAmt: 0, insuranceAuth: m1.includes("Insurance") ? "AUTH-88412" : null });
+      }
+    },
+    issueCN(invId) { actions.issueCreditNote(invId, "Admin / Finance Ledger Reversal"); },
+    updateBillingCfg(key, val) { actions.setBillingConfig({ [key]: val }); },
+    settlePayout(payoutId) { actions.settleConsultantPayout(payoutId); },
+    collectInvoicePayment(invId, amt) {
+      const mode = document.getElementById("pay-mode-" + invId)?.value || "UPI";
+      actions.payClinicInvoice(invId, amt, mode, mode.includes("Insurance") ? "AUTH-88412" : null);
+    },
+    collectPartial(invId, amt) { actions.payClinicInvoice(invId, amt, "UPI / Card"); },
+    bookFollowUpVisit(aptId) { actions.scheduleFollowUpFromVisit(aptId, "23 Dec 2026", "11:00 AM"); },
+    finishVisitExit(aptId) { actions.completePatientExit(aptId); },
     handleRegisterPatient(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
       const res = actions.registerPatient({
         name: fd.get("name"),
         age: fd.get("age"),
+        dob: fd.get("dob"),
         phone: fd.get("phone"),
-        allergies: fd.get("allergies")
+        allergies: fd.get("allergies"),
+        pastSurgeries: fd.get("pastSurgeries"),
+        insuranceProvider: fd.get("insuranceProvider"),
+        insurancePolicy: fd.get("insurancePolicy")
       });
       const msg = document.getElementById("rec-reg-msg");
-      if (!res.ok && res.duplicate && msg) {
-        msg.innerHTML = `<span class="text-amber-700 font-semibold">Duplicate: ${res.duplicate.name} (${res.duplicate.id})</span>`;
+      if (res.ok && msg) {
+        actions.setSubView("receptionSearchQuery", res.id);
+        actions.setSubView("onboardingMode", "search");
+      } else if (!res.ok && res.duplicate && msg) {
+        msg.innerHTML = `<span class="text-amber-700 font-semibold">Duplicate phone found: ${res.duplicate.name} (${res.duplicate.id})</span>`;
       }
     },
     handleReceptionBook(e) {
@@ -253,6 +357,38 @@
       const surf = document.getElementById("tooth-surf")?.value;
       actions.updateTooth(state.subViews.selectedPatientId, state.subViews.selectedTooth, cond, surf);
     },
+    advanceSitting(pid, toothNum) { actions.advanceToothSitting(pid, toothNum); },
+    consumeMaterial(pid, aptId) {
+      const itemId = document.getElementById("consume-item-" + aptId)?.value;
+      if (itemId) actions.logConsumableUsage(pid, itemId);
+    },
+    handleSaveExam(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      actions.saveClinicalExam(fd.get("patientId"), fd.get("chiefComplaint"), fd.get("examFindings"));
+    },
+    handleCaptureImage(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      actions.captureDentalImage({ patientId: fd.get("patientId"), tooth: fd.get("tooth"), modality: fd.get("modality") });
+    },
+    acceptAiPlan(imgId) {
+      const cost = document.getElementById("ai-cost-" + imgId)?.value;
+      const sit = document.getElementById("ai-sit-" + imgId)?.value;
+      actions.acceptAiDiagnosisPlan(imgId, cost, sit);
+    },
+    approvePatPlan(pid, tpId) { actions.approveTreatmentPlan(pid, tpId); },
+    handleCreateERx(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      actions.createEPrescription({
+        patientId: fd.get("patientId"),
+        medication: fd.get("medication"),
+        dosage: fd.get("dosage"),
+        duration: fd.get("duration"),
+        instructions: fd.get("instructions")
+      });
+    },
     launchRxFromTooth() { actions.setSubView("doctorTab", "rx"); },
     signEhr(pid) { actions.signPatientEhr(pid); },
     addAddendum(pid) {
@@ -264,19 +400,35 @@
       const fd = new FormData(e.target);
       actions.submitLabCase({
         labId: fd.get("labId"),
+        routingType: fd.get("routingType"),
         patientId: fd.get("patientId"),
         tooth: fd.get("tooth"),
         restoration: fd.get("restoration"),
         material: fd.get("material"),
         shade: fd.get("shade"),
+        stumpShade: fd.get("stumpShade"),
+        translucency: fd.get("translucency"),
         priority: fd.get("priority"),
         instructions: fd.get("instructions")
       });
       actions.setSubView("doctorTab", "cases");
     },
+    verifyLabParcel(caseId) { actions.receiveLabParcel(caseId); },
+    seatCase(caseId) { actions.seatProstheticCase(caseId); },
+    logRemake(caseId) {
+      const r = document.getElementById("remake-reason-" + caseId)?.value || "Shade Mismatch";
+      actions.triggerLabRemake(caseId, r);
+    },
+    reconcileLabLedger() { actions.reconcileMonthlyLabStatement(); },
     replyClarification(caseId) {
       const txt = document.getElementById("clarify-" + caseId)?.value;
-      if (txt && txt.trim()) actions.dentistReplyClarification(caseId, txt.trim());
+      if (!txt || !txt.trim()) return;
+      const c = state.labCases.find((x) => x.id === caseId);
+      if (c && c.status === "Clarification Requested") {
+        actions.dentistReplyClarification(caseId, txt.trim());
+      } else {
+        actions.sendDoctorLabMessage(caseId, txt.trim());
+      }
     },
     decideDesign(caseId, ok) {
       const note = document.getElementById("cad-rev-note")?.value;
@@ -288,11 +440,20 @@
       if (txt) actions.submitSpecialistFeedback(refId, txt);
     },
 
-    tsdDecide(caseId, action) { actions.tsdAction(caseId, action); },
+    tsdDecide(caseId, action) {
+      const edd = document.getElementById("edd-" + caseId)?.value;
+      actions.tsdAction(caseId, action, null, null, edd);
+    },
+    labSendMsg(caseId) {
+      const txt = document.getElementById("lab-msg-" + caseId)?.value;
+      if (txt && txt.trim()) actions.sendLabDoctorMessage(caseId, txt.trim());
+    },
+    linkTryIn(caseId, label) { actions.linkTryInAppointment(caseId, label); },
     uploadCad(caseId) { actions.uploadCadDesign(caseId); },
     finishProd(caseId) {
       const m = document.getElementById("machine-" + caseId)?.value;
-      actions.completeProduction(caseId, m);
+      const st = document.getElementById("prod-stage-" + caseId)?.value;
+      actions.completeProduction(caseId, m, st);
     },
     decideQc(caseId, passed) {
       const note = document.getElementById("qc-note-" + caseId)?.value;
